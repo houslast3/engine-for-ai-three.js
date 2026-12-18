@@ -1,0 +1,19 @@
+# Core API
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+pydantic>=2.8.0
+
+# Inference (CPU by default; replace with onnxruntime-gpu on NVIDIA CUDA machines)
+onnxruntime>=1.19.0
+# onnxruntime-gpu>=1.19.0  # Uncomment for NVIDIA CUDA GPU acceleration
+
+# Vision, 3D geometry & color extraction
+numpy>=1.26.0
+scipy>=1.13.0
+opencv-python>=4.10.0
+pillow>=10.4.0
+scikit-learn>=1.5.0
+requests>=2.31.0
+psutil>=6.0.0
+regex>=2024.0.0

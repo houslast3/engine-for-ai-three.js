@@ -1,0 +1,450 @@
+"""Structured zero-shot CLIP vocabulary for materials, room types, styles, and object verification.
+
+Text embeddings are precomputed once by `backend/build_clip_bank.py` into
+`backend/data/mobileclip_prompts.npz` (~120 KB) so runtime only needs the tiny
+11.8 MB `mobileclip_s0_vision_q8.onnx` encoder (no tokenizer or text model in RAM).
+"""
+from __future__ import annotations
+
+# ---------------------------------------------------------------------------
+# 1. Surface Materials & Textures (24 indoor classes)
+#    Each entry maps id -> metadata + 2-3 CLIP text prompts (averaged).
+# ---------------------------------------------------------------------------
+MATERIAL_SPECS = {
+    "wood_oak": {
+        "label_pt": "Madeira Clara (Carvalho)",
+        "pattern": "wood_grain",
+        "roughness": 0.56,
+        "metalness": 0.02,
+        "bump_scale": 0.014,
+        "bevel_m": 0.012,
+        "repeat": 1.6,
+        "prompts": [
+            "a close-up texture of light oak natural wood grain",
+            "warm pale wooden furniture surface or oak parquet planks",
+            "scandinavian light birch pine wood material",
+        ],
+    },
+    "wood_walnut": {
+        "label_pt": "Madeira Média (Nogueira)",
+        "pattern": "wood_grain",
+        "roughness": 0.48,
+        "metalness": 0.03,
+        "bump_scale": 0.014,
+        "bevel_m": 0.012,
+        "repeat": 1.5,
+        "prompts": [
+            "a close-up texture of medium brown walnut wood grain",
+            "warm rich teak mahogany or walnut furniture wood",
+            "finished brown hardwood floor planks",
+        ],
+    },
+    "wood_dark": {
+        "label_pt": "Madeira Escura (Ébano)",
+        "pattern": "wood_grain",
+        "roughness": 0.42,
+        "metalness": 0.04,
+        "bump_scale": 0.012,
+        "bevel_m": 0.011,
+        "repeat": 1.5,
+        "prompts": [
+            "a close-up texture of dark espresso brown wood grain",
+            "very dark stained hardwood furniture surface",
+            "dark wenge charcoal oak wooden veneer",
+        ],
+    },
+    "wood_planks": {
+        "label_pt": "Piso de Tábuas de Madeira",
+        "pattern": "planks",
+        "roughness": 0.50,
+        "metalness": 0.02,
+        "bump_scale": 0.018,
+        "bevel_m": 0.004,
+        "repeat": 1.2,
+        "prompts": [
+            "a wooden plank floor with long floorboards and seams",
+            "hardwood laminate oak flooring strips in a room",
+        ],
+    },
+    "plaster_matte": {
+        "label_pt": "Reboco / Pintura Fosca",
+        "pattern": "plaster",
+        "roughness": 0.88,
+        "metalness": 0.0,
+        "bump_scale": 0.006,
+        "bevel_m": 0.004,
+        "repeat": 1.0,
+        "prompts": [
+            "a smooth matte painted drywall plaster interior wall",
+            "flat matte painted stucco wall or ceiling surface",
+        ],
+    },
+    "concrete": {
+        "label_pt": "Concreto / Cimento Queimado",
+        "pattern": "concrete",
+        "roughness": 0.82,
+        "metalness": 0.04,
+        "bump_scale": 0.018,
+        "bevel_m": 0.006,
+        "repeat": 1.2,
+        "prompts": [
+            "a raw gray concrete cement wall or floor texture",
+            "mottled polished industrial microcement surface",
+        ],
+    },
+    "brick": {
+        "label_pt": "Tijolo Aparente",
+        "pattern": "brick",
+        "roughness": 0.90,
+        "metalness": 0.0,
+        "bump_scale": 0.032,
+        "bevel_m": 0.005,
+        "repeat": 2.2,
+        "prompts": [
+            "an exposed brick wall masonry texture with mortar lines",
+            "rustic red or painted white brick wall",
+        ],
+    },
+    "tile": {
+        "label_pt": "Cerâmica / Porcelanato",
+        "pattern": "grid_tile",
+        "roughness": 0.28,
+        "metalness": 0.05,
+        "bump_scale": 0.014,
+        "bevel_m": 0.003,
+        "repeat": 2.5,
+        "prompts": [
+            "a square ceramic or porcelain tiled floor with grout lines",
+            "glossy grid bathroom or kitchen wall tiles",
+        ],
+    },
+    "marble": {
+        "label_pt": "Mármore / Pedra Polida",
+        "pattern": "marble_vein",
+        "roughness": 0.22,
+        "metalness": 0.06,
+        "bump_scale": 0.006,
+        "bevel_m": 0.008,
+        "repeat": 1.0,
+        "prompts": [
+            "a polished white or gray marble stone slab with veins",
+            "granite or travertine natural stone countertop texture",
+        ],
+    },
+    "fabric_linen": {
+        "label_pt": "Tecido (Linho / Algodão)",
+        "pattern": "woven",
+        "roughness": 0.88,
+        "metalness": 0.0,
+        "bump_scale": 0.018,
+        "bevel_m": 0.038,
+        "repeat": 6.0,
+        "prompts": [
+            "soft matte woven linen cotton bedding duvet or curtain fabric",
+            "natural woven cloth upholstery texture on a bed or pillow",
+        ],
+    },
+    "fabric_velvet": {
+        "label_pt": "Veludo / Suede",
+        "pattern": "velvet",
+        "roughness": 0.68,
+        "metalness": 0.04,
+        "bump_scale": 0.010,
+        "bevel_m": 0.045,
+        "repeat": 3.5,
+        "prompts": [
+            "plush soft velvet or suede sofa armchair upholstery fabric",
+            "rich smooth velour upholstered furniture cushion",
+        ],
+    },
+    "fabric_boucle": {
+        "label_pt": "Tecido Texturizado (Bouclé)",
+        "pattern": "boucle",
+        "roughness": 0.94,
+        "metalness": 0.0,
+        "bump_scale": 0.028,
+        "bevel_m": 0.048,
+        "repeat": 8.0,
+        "prompts": [
+            "chunky looped wool boucle or textured knit fabric",
+            "cozy heavy woven tweed upholstered cushion",
+        ],
+    },
+    "leather": {
+        "label_pt": "Couro / Courino",
+        "pattern": "leather",
+        "roughness": 0.36,
+        "metalness": 0.05,
+        "bump_scale": 0.010,
+        "bevel_m": 0.036,
+        "repeat": 4.0,
+        "prompts": [
+            "smooth slightly glossy brown or black leather sofa chair",
+            "soft pebbled leather upholstery material",
+        ],
+    },
+    "rug_woven": {
+        "label_pt": "Tapete Trançado / Sisal",
+        "pattern": "rug_woven",
+        "roughness": 0.94,
+        "metalness": 0.0,
+        "bump_scale": 0.026,
+        "bevel_m": 0.006,
+        "repeat": 4.5,
+        "prompts": [
+            "a flatwoven beige wool jute or cotton area rug texture",
+            "woven geometric floor carpet mat in a room",
+        ],
+    },
+    "rug_plush": {
+        "label_pt": "Tapete Felpudo / Carpete",
+        "pattern": "rug_plush",
+        "roughness": 0.96,
+        "metalness": 0.0,
+        "bump_scale": 0.030,
+        "bevel_m": 0.010,
+        "repeat": 5.5,
+        "prompts": [
+            "a soft thick plush shag carpet or fluffy wool rug",
+            "fuzzy cozy soft pile floor rug texture",
+        ],
+    },
+    "metal_brushed": {
+        "label_pt": "Metal Escovado (Aço / Latão)",
+        "pattern": "brushed_metal",
+        "roughness": 0.28,
+        "metalness": 0.86,
+        "bump_scale": 0.006,
+        "bevel_m": 0.006,
+        "repeat": 3.0,
+        "prompts": [
+            "shiny brushed brass gold chrome or stainless steel metal",
+            "metallic lamp frame mirror rim or appliance steel",
+        ],
+    },
+    "metal_dark": {
+        "label_pt": "Metal Preto / Grafite Fosco",
+        "pattern": "brushed_metal",
+        "roughness": 0.40,
+        "metalness": 0.72,
+        "bump_scale": 0.005,
+        "bevel_m": 0.006,
+        "repeat": 3.0,
+        "prompts": [
+            "matte black powder coated iron steel frame or legs",
+            "dark wrought iron industrial metal furniture",
+        ],
+    },
+    "glass": {
+        "label_pt": "Vidro / Espelho",
+        "pattern": "solid",
+        "roughness": 0.08,
+        "metalness": 0.15,
+        "bump_scale": 0.0,
+        "bevel_m": 0.004,
+        "repeat": 1.0,
+        "prompts": [
+            "clear transparent reflective glass window pane or mirror",
+            "glossy glass tabletop or reflective mirror surface",
+        ],
+    },
+    "screen_glass": {
+        "label_pt": "Tela / Vidro Eletrônico",
+        "pattern": "solid",
+        "roughness": 0.14,
+        "metalness": 0.18,
+        "bump_scale": 0.0,
+        "bevel_m": 0.005,
+        "repeat": 1.0,
+        "prompts": [
+            "a dark glossy black television or computer monitor screen",
+            "flat LCD OLED electronic display panel",
+        ],
+    },
+    "terracotta": {
+        "label_pt": "Terracota / Barro",
+        "pattern": "speckled",
+        "roughness": 0.86,
+        "metalness": 0.0,
+        "bump_scale": 0.018,
+        "bevel_m": 0.010,
+        "repeat": 3.0,
+        "prompts": [
+            "matte reddish orange terracotta clay flower pot texture",
+            "raw unglazed earthenware ceramic pottery",
+        ],
+    },
+    "ceramic": {
+        "label_pt": "Cerâmica Esmaltada",
+        "pattern": "solid",
+        "roughness": 0.24,
+        "metalness": 0.04,
+        "bump_scale": 0.003,
+        "bevel_m": 0.008,
+        "repeat": 2.0,
+        "prompts": [
+            "smooth glazed white or colored porcelain ceramic vase or mug",
+            "glossy pottery ceramic bowl sink or tableware",
+        ],
+    },
+    "foliage": {
+        "label_pt": "Folhagem Natural",
+        "pattern": "foliage",
+        "roughness": 0.62,
+        "metalness": 0.0,
+        "bump_scale": 0.024,
+        "bevel_m": 0.025,
+        "repeat": 3.5,
+        "prompts": [
+            "lush green indoor houseplant leaves monstera or ficus foliage",
+            "botanical green tropical plant leaves texture",
+        ],
+    },
+    "plastic_matte": {
+        "label_pt": "Plástico / Laminado Fosco",
+        "pattern": "solid",
+        "roughness": 0.52,
+        "metalness": 0.02,
+        "bump_scale": 0.003,
+        "bevel_m": 0.010,
+        "repeat": 1.0,
+        "prompts": [
+            "smooth matte white or colored plastic laminate or melamine",
+            "modern molded plastic chair shell or school desk top",
+        ],
+    },
+    "rattan": {
+        "label_pt": "Vime / Palhinha / Rattan",
+        "pattern": "rattan",
+        "roughness": 0.84,
+        "metalness": 0.0,
+        "bump_scale": 0.032,
+        "bevel_m": 0.012,
+        "repeat": 6.0,
+        "prompts": [
+            "woven natural beige rattan wicker cane basket texture",
+            "braided bamboo straw chair or woven lampshade",
+        ],
+    },
+    "chalkboard": {
+        "label_pt": "Quadro Negro / Lousa",
+        "pattern": "plaster",
+        "roughness": 0.72,
+        "metalness": 0.02,
+        "bump_scale": 0.005,
+        "bevel_m": 0.005,
+        "repeat": 1.0,
+        "prompts": [
+            "a green or black classroom chalkboard slate with faint chalk dust",
+            "a smooth glossy white dry-erase whiteboard panel",
+        ],
+    },
+}
+
+# ---------------------------------------------------------------------------
+# 2. Room Type Classification (for scene hypothesis / auto-completion)
+# ---------------------------------------------------------------------------
+ROOM_TYPES = {
+    "bedroom": {
+        "label_pt": "Quarto",
+        "prompts": ["an interior photograph of a bedroom with a bed", "a cozy modern bedroom"],
+    },
+    "living_room": {
+        "label_pt": "Sala de Estar",
+        "prompts": ["an interior photograph of a living room with a sofa and coffee table", "a cozy lounge sitting room"],
+    },
+    "home_office": {
+        "label_pt": "Home Office / Escritório",
+        "prompts": ["an interior photograph of a home office or study room with a desk and monitor", "a workspace with bookshelf and desk chair"],
+    },
+    "classroom": {
+        "label_pt": "Sala de Aula",
+        "prompts": ["an interior photograph of a school classroom with desks chairs and a blackboard", "a university lecture room with rows of student desks"],
+    },
+    "dining_room": {
+        "label_pt": "Sala de Jantar",
+        "prompts": ["an interior photograph of a dining room with a dining table and chairs", "a room with a table set for meals"],
+    },
+    "kitchen": {
+        "label_pt": "Cozinha",
+        "prompts": ["an interior photograph of a kitchen with cabinets countertop stove and refrigerator", "a modern home kitchen"],
+    },
+    "bathroom": {
+        "label_pt": "Banheiro",
+        "prompts": ["an interior photograph of a bathroom with a sink mirror toilet or shower", "a tiled modern bathroom"],
+    },
+    "hallway": {
+        "label_pt": "Corredor / Hall",
+        "prompts": ["an interior photograph of a narrow hallway corridor or entryway with doors", "an empty room interior hallway"],
+    },
+    "studio": {
+        "label_pt": "Estúdio / Loft",
+        "prompts": ["an interior photograph of a studio apartment combining living and sleeping areas", "an open-plan loft room"],
+    },
+    "outdoor_or_other": {
+        "label_pt": "Ambiente Aberto / Externo",
+        "prompts": ["an outdoor photograph of nature sky street sea or exterior building", "not an indoor room, an outdoor landscape or illustration"],
+    },
+}
+
+ROOM_STYLES = {
+    "modern": {"label_pt": "Moderno", "prompts": ["a modern contemporary interior design"]},
+    "scandinavian": {"label_pt": "Escandinavo", "prompts": ["a warm scandinavian nordic light wood minimalist interior"]},
+    "minimalist": {"label_pt": "Minimalista", "prompts": ["a clean minimal minimalist neutral interior"]},
+    "industrial": {"label_pt": "Industrial", "prompts": ["an industrial loft interior with metal and dark tones"]},
+    "mid_century": {"label_pt": "Mid-Century", "prompts": ["a mid-century modern interior with walnut wood and warm colors"]},
+    "classic": {"label_pt": "Clássico", "prompts": ["a traditional classic cozy interior design"]},
+    "functional": {"label_pt": "Funcional / Institucional", "prompts": ["a plain everyday functional classroom or utility interior"]},
+}
+
+# ---------------------------------------------------------------------------
+# 3. Zero-Shot Object Verification Vocabulary (canonical internal labels)
+# ---------------------------------------------------------------------------
+OBJECT_CLIP_PROMPTS = {
+    "Bed": "a photo of a bed with mattress duvet and pillows",
+    "Couch": "a photo of a sofa or couch with cushions",
+    "Armchair": "a photo of a single plush armchair or accent lounge chair",
+    "Chair": "a photo of a chair for sitting",
+    "Office Chair": "a photo of a rolling swivel office desk chair",
+    "Stool": "a photo of a small stool or ottoman footrest",
+    "Desk": "a photo of a work desk or student school desk",
+    "Dinning Table": "a photo of a dining table",
+    "Coffee Table": "a photo of a low coffee table in front of a sofa",
+    "Side Table": "a photo of a small round or square end side table",
+    "Nightstand": "a photo of a small bedside nightstand cabinet next to a bed",
+    "Dresser": "a photo of a wooden chest of drawers or low dresser sideboard",
+    "Wardrobe": "a photo of a tall closed wardrobe armoire or closet",
+    "Bookcase": "a photo of an open bookshelf or bookcase filled with books",
+    "TV Stand": "a photo of a low wide TV stand media console cabinet",
+    "Cabinet/shelf": "a photo of a storage cabinet cupboard or wall shelf",
+    "Lamp": "a photo of a table lamp or desk lamp with lampshade",
+    "Floor Lamp": "a photo of a tall standing floor lamp or arc lamp",
+    "Ceiling Lamp": "a photo of a ceiling light fixture chandelier or fluorescent ceiling lamp",
+    "Fan": "a photo of a ceiling fan or standing electric fan",
+    "Monitor/TV": "a photo of a flat screen television or computer monitor",
+    "Laptop": "a photo of an open laptop computer",
+    "Picture/Frame": "a photo of a framed painting artwork or poster hanging on a wall",
+    "Blackboard/Whiteboard": "a photo of a large classroom chalkboard blackboard or whiteboard on a wall",
+    "Mirror": "a photo of a reflective wall mirror with frame",
+    "Clock": "a photo of a round wall clock",
+    "Potted Plant": "a photo of an indoor potted houseplant in a planter pot",
+    "Vase": "a photo of a decorative ceramic or glass vase",
+    "Flower": "a photo of a bouquet of flowers in a vase",
+    "Carpet": "a photo of an area rug or floor carpet",
+    "Pillow": "a photo of a soft bed pillow or throw cushion",
+    "Curtain": "a photo of hanging fabric window curtains or drapes",
+    "Window": "a photo of a glass window pane letting in daylight",
+    "Door": "a photo of a closed or open wooden interior room door with doorframe",
+    "Book": "a photo of a book or stack of books",
+    "Cup": "a photo of a coffee mug cup or drinking glass",
+    "Bottle": "a photo of a bottle",
+    "Bowl": "a photo of a bowl or plate",
+    "Trash bin Can": "a photo of a small wastebasket trash bin",
+    "Refrigerator": "a photo of a kitchen refrigerator fridge",
+    "Sink": "a photo of a bathroom or kitchen sink",
+    "Toilet": "a photo of a ceramic bathroom toilet",
+    "Blanket": "a photo of a folded blanket or throw",
+    "Towel": "a photo of a hanging fabric towel",
+    "Radiator": "a photo of a wall radiator or air conditioner unit",
+    "Background Wall": "a photo of a plain blank empty wall ceiling or floor with no furniture",
+}

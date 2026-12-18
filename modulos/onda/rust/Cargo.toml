@@ -1,0 +1,20 @@
+[package]
+name = "onda"
+version = "2.2.0"
+edition = "2021"
+description = "ONDA — sound design procedural em Rust (zero dependências): SFX, ambientes 3D e música"
+license = "MIT"
+
+[lib]
+name = "onda"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[[bin]]
+name = "onda"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
