@@ -1,4 +1,4 @@
-# Nexo — engine 3D para IA criar jogos completos com poucas linhas
+# Nexo — engine 3D para IA criar jogos completos com poucas linhas(baixe o ZIP pode estar faltando arquivos github esta dando erro)
 
 Nexo é uma engine 3D de navegador (Three.js r180, WebGPU com alternativa WebGL2) pensada para que **uma IA escreva um jogo
 profissional inteiro** — mapa, arquitetura, personagens, roupas, veículos, animais, física, efeitos, sons, lógica e história —
