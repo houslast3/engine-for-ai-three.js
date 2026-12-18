@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Nexo · Controle</title>
+<style>html,body{margin:0;height:100%;background:#0d1117;color:#dfe6ee;font:14px system-ui;touch-action:none;user-select:none;overflow:hidden}
+#st{position:fixed;top:8px;left:0;right:0;text-align:center;opacity:.7}#pad{position:fixed;left:6vw;bottom:8vh;width:38vmin;height:38vmin;border-radius:50%;background:#1b2330;border:2px solid #2c3a4e}
+#knob{position:absolute;left:50%;top:50%;width:16vmin;height:16vmin;margin:-8vmin;border-radius:50%;background:#3a7bd5}
+#look{position:fixed;left:50vw;top:0;right:0;bottom:45vh}.b{position:fixed;width:17vmin;height:17vmin;border-radius:50%;background:#253041;border:2px solid #3b4b63;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:4vmin}
+.b.on{background:#3a7bd5}</style></head><body>
+<div id="st">conectando…</div><div id="look"></div><div id="pad"><div id="knob"></div></div>
+<div class="b" data-a="jump" style="right:6vw;bottom:10vh">PULAR</div><div class="b" data-a="fire" style="right:26vw;bottom:8vh">TIRO</div>
+<div class="b" data-a="use" style="right:8vw;bottom:32vh">USAR</div><div class="b" data-a="run" style="right:28vw;bottom:30vh">CORRER</div>
+<script type="module">
+import { Net } from './net.js';
+const sala = new URLSearchParams(location.search).get('sala') || 'controle', net = new Net(null), r = net.join(sala, { name: 'controle', sync: false, avatars: false }), st = document.getElementById('st');
+r.on('join', () => st.textContent = 'conectado à sala ' + sala); r.on('disconnect', () => st.textContent = 'desconectado…');
+const pad = document.getElementById('pad'), knob = document.getElementById('knob'); let pid = null, last = 0;
+const send = (x, y) => { const now = performance.now(); if (now - last < 30 && (x || y)) return; last = now; r.send('pad', { x, y }); };
+pad.addEventListener('pointerdown', e => { pid = e.pointerId; pad.setPointerCapture(pid); move(e); });
+pad.addEventListener('pointermove', e => { if (e.pointerId === pid) move(e); });
+const end = e => { if (e.pointerId !== pid) return; pid = null; knob.style.transform = ''; send(0, 0); r.send('pad', { x: 0, y: 0 }); }; pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+function move(e) { const b = pad.getBoundingClientRect(), R = b.width / 2; let x = (e.clientX - b.left - R) / R, y = (e.clientY - b.top - R) / R; const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; } knob.style.transform = `translate(${x * R * 0.6}px,${y * R * 0.6}px)`; send(+x.toFixed(2), +(-y).toFixed(2)); }
+const look = document.getElementById('look'); let lp = null; look.addEventListener('pointerdown', e => { lp = [e.clientX, e.clientY]; look.setPointerCapture(e.pointerId); }); look.addEventListener('pointermove', e => { if (!lp) return; r.send('pad', { look: [(e.clientX - lp[0]) / 4, (e.clientY - lp[1]) / 4] }); lp = [e.clientX, e.clientY]; }); look.addEventListener('pointerup', () => lp = null);
+for (const b of document.querySelectorAll('.b')) { const a = b.dataset.a; b.addEventListener('pointerdown', () => { b.classList.add('on'); r.send('btn', { action: a, down: true }); navigator.vibrate && navigator.vibrate(15); }); const up = () => { b.classList.remove('on'); r.send('btn', { action: a, down: false }); }; b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); }
+</script></body></html>
